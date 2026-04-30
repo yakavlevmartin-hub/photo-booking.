@@ -3,53 +3,99 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
- <title>Календарь записи</title>
+ <title>Настольный Календарь Фотографа</title>
  <script src="https://telegram.org/js/telegram-web-app.js"></script>
  <style>
+ /* Общие настройки страницы (для фона TWA) */
  body { 
- font-family: sans-serif; 
- padding: 15px; 
- text-align: center; 
- background-color: var(--tg-theme-bg-color, #ffffff); 
- color: var(--tg-theme-text-color, #000000); 
- margin: 0;
+ font-family: 'Times New Roman', Times, serif; /* Шрифт как на фото (с засечками) */
+ padding: 0; margin: 0; 
+ background-color: var(--tg-theme-bg-color, #e0e0e0); /* Светло-серый фон вне календаря */
+ display: flex; justify-content: center; align-items: start;
+ height: 100vh;
  }
- h2 { margin-bottom: 15px; font-size: 20px; }
- 
- /* Стили для экрана календаря */
- #calendar-view { display: block; }
- .month-nav { 
- display: flex; justify-content: space-between; align-items: center; 
- margin-bottom: 15px; font-size: 18px; 
- }
- .month-nav button {
- background-color: var(--tg-theme-button-color, #0088cc);
- color: var(--tg-theme-button-text-color, #ffffff);
- border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 16px;
- }
- .month-nav button:disabled { background-color: #cccccc; cursor: not-allowed; }
- 
- .weekdays { 
- display: grid; grid-template-columns: repeat(7, 1fr); 
- font-weight: bold; margin-bottom: 10px; font-size: 14px; color: #888;
- }
- .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
- 
- .day {
- padding: 12px 0; border-radius: 8px; background-color: #f0f0f0; 
- color: #333; border: none; cursor: pointer; font-size: 16px;
- }
- .day.empty { background-color: transparent; cursor: default; }
- .day:not(.empty):not(:disabled):active { 
- background-color: var(--tg-theme-button-color, #0088cc); color: white; 
- }
- .day:disabled { opacity: 0.3; cursor: not-allowed; }
 
- /* Стили для экрана выбора времени */
- #time-view { display: none; }
+ /* КОНТЕЙНЕР КАЛЕНДАРЯ (Имитация настольного календаря) */
+ #calendar-page {
+ width: 100%; max-width: 450px; /* Ограничение по ширине телефона */
+ margin-top: 15px; /* Отступ сверху */
+ background: white; border-radius: 10px;
+ box-shadow: 0 10px 25px rgba(0,0,0,0.3); /* Тень для объема */
+ overflow: hidden; /* Скрыть элементы за пределами */
+ position: relative;
+ }
+
+ /* ТЕКСТУРА БУМАГИ (легкий мрамор/шум, как на фото) */
+ #calendar-page::before {
+ content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+ background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiIHZpZXdCb3g9IjAgMCA0IDQiPjxnIGZpbGwtcm9sZT0icHJlc2VudGF0aW9uIiBmaWxsPSIjMDAwMDAwIiBmaWxsLW9wYWNpdHk9IjAuMDQiPjxwYXRoIGQ9Ik0xIDNoMXYxSDF6TTAgMGgxdjFIMHptMiAyaDF2MUgyem0xIDFoMXYxSDN6Ii8+PC9nPjwvc3ZnPg==');
+ opacity: 0.7; pointer-events: none; z-index: 1;
+ }
+
+ /* СПИРАЛЬНАЯ ПРУЖИНА СВЕРХУ (Как на фото) */
+ .spiral {
+ height: 25px; background: #333; /* Темный цвет пружины */
+ background-image: repeating-linear-gradient(90deg, transparent, transparent 15px, #999 15px, #999 18px, transparent 18px, transparent 20px);
+ border-bottom: 2px solid #555; position: relative; z-index: 2;
+ }
+
+ /* ЗАГОЛОВОК КАЛЕНДАРЯ (Год и Месяц, как на фото) */
+ .calendar-header {
+ padding: 10px 10px 0; text-align: center; z-index: 3; position: relative;
+ }
+ .year-display { font-size: 16px; color: #555; font-weight: normal; margin: 0; }
+ .month-display { 
+ font-size: 32px; font-weight: bold; text-transform: uppercase; letter-spacing: 3px;
+ color: #222; margin: 0 0 10px 0;
+ }
+
+ /* НАВИГАЦИЯ (Стрелки по бокам) */
+ .nav-arrows {
+ position: absolute; top: 75px; width: 100%; display: flex; justify-content: space-between;
+ padding: 0 20px; box-sizing: border-box; z-index: 10; pointer-events: none;
+ }
+ .nav-arrows button {
+ pointer-events: auto; background: none; border: none; font-size: 28px; color: #555;
+ cursor: pointer; padding: 5px 10px; font-family: sans-serif; /* Для корректных стрелок */
+ }
+ .nav-arrows button:disabled { color: #ccc; cursor: not-allowed; opacity: 0.4; }
+
+ /* СЕТКА КАЛЕНДАРЯ (Четкие границы, как на фото) */
+ #calendar-view { display: block; padding: 0 10px 10px; z-index: 3; position: relative; }
+ .days-grid {
+ display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px;
+ background-color: #ddd; /* Цвет границ ячеек */
+ border: 1px solid #ddd;
+ }
+
+ /* СТИЛЬ ДНЕЙ (Ячейки) */
+ .day {
+ background-color: white; color: #111; aspect-ratio: 1/1; /* Квадратные ячейки */
+ display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-end;
+ padding: 5px; border: none; cursor: pointer; position: relative; z-index: 1;
+ }
+ .day span.date-num { font-size: 18px; font-weight: bold; margin-bottom: 2px; } /* Крупные даты */
+ .day span.weekday-tag { font-size: 10px; text-transform: lowercase; color: #777; font-weight: normal; } /* Маленький день недели */
+
+ /* Пустые ячейки */
+ .day.empty { background-color: #f9f9f9; cursor: default; }
+ /* Неактивные дни (вне диапазона) */
+ .day:disabled { opacity: 0.2; cursor: not-allowed; }
+ 
+ /* КРАСНЫЕ ВЫХОДНЫЕ (Как на фото - 23 число и т.д.) */
+ .day.weekend { color: #d8000c; }
+ .day.weekend span.weekday-tag { color: #d8000c; opacity: 0.7; }
+ .day.weekend span.date-num { color: #d8000c; }
+
+ /* ЭФФЕКТ КЛИКА НА ДЕНЬ */
+ .day:not(.empty):not(:disabled):active {
+ background-color: #eee;
+ }
+
+ /* ЭКРАН ВЫБОРА ВРЕМЕНИ (TWA стиль) */
+ #time-view { display: none; padding: 20px; background: white; border-radius: 10px; z-index: 20; position: relative; }
  .back-btn {
- background-color: transparent; color: var(--tg-theme-button-color, #0088cc);
- border: 2px solid var(--tg-theme-button-color, #0088cc);
+ background-color: transparent; color: #d8000c; border: 1px solid #d8000c;
  padding: 10px 15px; border-radius: 8px; cursor: pointer; margin-bottom: 20px; width: 100%;
  font-size: 16px; font-weight: bold;
  }
@@ -58,87 +104,122 @@
  border-radius: 10px; background-color: var(--tg-theme-button-color, #0088cc); 
  color: var(--tg-theme-button-text-color, #ffffff); font-size: 16px; border: none; cursor: pointer;
  }
- .time-slot:active { opacity: 0.8; }
  </style>
 </head>
 <body>
 
- <div id="calendar-view">
- <h2>Выберите дату</h2>
- <div class="month-nav">
- <button id="prev-month" onclick="changeMonth(-1)">&#8592;</button>
- <span id="month-year-display" style="font-weight: bold;"></span>
- <button id="next-month" onclick="changeMonth(1)">&#8594;</button>
- </div>
- <div class="weekdays">
- <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
- </div>
- <div id="calendar-days" class="days-grid"></div>
+ <div id="calendar-page">
+ <div class="spiral"></div>
+
+ <div class="nav-arrows">
+ <button id="prev-month" onclick="changeMonth(-1)">&#10094;</button>
+ <button id="next-month" onclick="changeMonth(1)">&#10095;</button>
  </div>
 
- <div id="time-view">
- <button class="back-btn" onclick="showCalendar()">&#8592; Назад к календарю</button>
- <h2 id="selected-date-display"></h2>
+ <div class="calendar-header">
+ <p class="year-display" id="year-display"></p>
+ <h1 class="month-display" id="month-display"></h1>
+ </div>
+
+ <div id="calendar-view">
+ <div id="calendar-days" class="days-grid">
+ </div>
+ </div>
+ </div>
+
+ <div id="time-view" style="max-width: 450px;">
+ <button class="back-btn" onclick="showCalendar()">&#10094; Назад к календарю</button>
+ <h2 id="selected-date-display" style="text-align: center; color: #222;"></h2>
  <div id="time-slots-container">
  </div>
  </div>
 
  <script>
+ // Функция-помощник для получения элементов
+ function get(id) { return document.getElementById(id); }
+
+ document.addEventListener('DOMContentLoaded', () => {
  let tg = window.Telegram.WebApp;
- tg.expand(); // Открываем приложение на максимум
+ if (tg) {
+ tg.expand(); // Открыть WebApp на полный экран
+ // Установим цвет фона TWA, чтобы календарь выделялся
+ tg.setHeaderColor('#555555'); 
+ }
 
- // Устанавливаем жесткие рамки: от 01.05.2026 до 01.05.2027
- // Важно: в JavaScript месяцы считаются от 0 до 11 (0 - Январь, 4 - Май)
- const minDate = new Date(2026, 4, 1); 
- const maxDate = new Date(2027, 4, 1);
-
- // Начинаем показ с минимальной даты (Май 2026)
+ // РАМКИ: С 01.05.2026 по 01.05.2027
+ const minDate = new Date(2026, 4, 1); // Май 2026
+ const maxDate = new Date(2027, 4, 1); // Май 2027
+ 
+ // Начинаем показ с Мая 2026
  let currentDate = new Date(minDate); 
  let selectedFullDate = ""; 
-
- const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+ const monthNamesArr = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+ const weekdayShortNames = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 
  function renderCalendar() {
  const year = currentDate.getFullYear();
  const month = currentDate.getMonth();
  
- document.getElementById("month-year-display").innerText = `${monthNames[month]} ${year}`;
+ // Обновление заголовков (Год и Месяц)
+ if (get("year-display")) get("year-display").innerText = year;
+ if (get("month-display")) get("month-display").innerText = monthNamesArr[month];
  
- const daysContainer = document.getElementById("calendar-days");
+ const daysContainer = get("calendar-days");
+ if (!daysContainer) return;
  daysContainer.innerHTML = "";
 
- // Отключаем кнопки "Вперед/Назад", если вышли за пределы нашего года
- document.getElementById("prev-month").disabled = (year === minDate.getFullYear() && month === minDate.getMonth());
- document.getElementById("next-month").disabled = (year === maxDate.getFullYear() && month === maxDate.getMonth());
+ // Обновление состояния кнопок-стрелок
+ const prevBtn = get("prev-month");
+ const nextBtn = get("next-month");
+ if (prevBtn) prevBtn.disabled = (year === minDate.getFullYear() && month === minDate.getMonth());
+ if (nextBtn) nextBtn.disabled = (year === maxDate.getFullYear() && month === maxDate.getMonth());
 
- // Вычисляем, на какой день недели выпадает 1-е число
- let firstDay = new Date(year, month, 1).getDay();
- if (firstDay === 0) firstDay = 7; // Делаем так, чтобы неделя начиналась с понедельника
- 
+ // Расчет сетки (Понедельник - первый день недели)
+ let firstDayIndex = new Date(year, month, 1).getDay(); // 0-Вс...6-Сб
+ if (firstDayIndex === 0) firstDayIndex = 7; // Сделаем 7 для Вс, если мы хотим Понедельник как 1.
+
+ // На фото навигация по дням недели не вынесена в отдельную строку.
+ // Мы добавим её внутрь каждой ячейки для сходства с фото.
  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
- // Создаем пустые клетки до 1-го числа
- for (let i = 1; i < firstDay; i++) {
+ // Пустые ячейки до 1-го числа
+ for (let i = 1; i < firstDayIndex; i++) {
  let emptyDiv = document.createElement("div");
  emptyDiv.className = "day empty";
  daysContainer.appendChild(emptyDiv);
  }
 
- // Создаем кнопки с днями
+ // Генерация дней
  for (let i = 1; i <= daysInMonth; i++) {
  let dayBtn = document.createElement("button");
  dayBtn.className = "day";
- dayBtn.innerText = i;
-
+ 
  let thisDate = new Date(year, month, i);
+ let dayOfWeekIndex = thisDate.getDay(); // 0-Вс, 6-Сб
 
- // Если дата меньше 01.05.26 или больше 01.05.27 — делаем ее неактивной
+ // Структура ячейки: маленькая подпись дня недели и большая дата
+ let dateNumSpan = document.createElement("span");
+ dateNumSpan.className = "date-num";
+ dateNumSpan.innerText = i;
+ 
+ let weekdayTagSpan = document.createElement("span");
+ weekdayTagSpan.className = "weekday-tag";
+ weekdayTagSpan.innerText = weekdayShortNames[dayOfWeekIndex];
+
+ dayBtn.appendChild(weekdayTagSpan);
+ dayBtn.appendChild(dateNumSpan);
+
+ // ВЫДЕЛЕНИЕ КРАСНЫМ ВЫХОДНЫХ (Сб и Вс)
+ if (dayOfWeekIndex === 0 || dayOfWeekIndex === 6) {
+ dayBtn.classList.add("weekend");
+ }
+ 
+ // Блокировка дней вне диапазона
  if (thisDate < minDate || thisDate > maxDate) {
  dayBtn.disabled = true;
  } else {
  dayBtn.onclick = () => selectDate(i, month, year);
  }
-
  daysContainer.appendChild(dayBtn);
  }
  }
@@ -148,37 +229,35 @@
  renderCalendar();
  }
 
- // Функция, которая срабатывает при клике на конкретный день
  function selectDate(day, month, year) {
- // Форматируем дату красиво, добавляя нули (например, 05.05.2026)
  let formattedDay = day < 10 ? '0' + day : day;
  let formattedMonth = (month + 1) < 10 ? '0' + (month + 1) : (month + 1);
  selectedFullDate = `${formattedDay}.${formattedMonth}.${year}`;
-
- document.getElementById("selected-date-display").innerText = "Запись на: " + selectedFullDate;
  
- // Прячем календарь, показываем экран времени
- document.getElementById("calendar-view").style.display = "none";
- document.getElementById("time-view").style.display = "block";
-
+ if (get("selected-date-display")) get("selected-date-display").innerText = "Запись на: " + selectedFullDate;
+ if (get("calendar-page")) get("calendar-page").style.display = "none";
+ if (get("time-view")) get("time-view").style.display = "block";
+ 
+ // Чтобы при переходе к времени TWA Header стал светлым
+ if (tg) tg.setHeaderColor('bg_color'); 
+ 
  renderTimeSlots();
  }
 
- // Функция возврата к календарю
  function showCalendar() {
- document.getElementById("calendar-view").style.display = "block";
- document.getElementById("time-view").style.display = "none";
+ if (get("calendar-page")) get("calendar-page").style.display = "block";
+ if (get("time-view")) get("time-view").style.display = "none";
+ 
+ // При возврате к календарю восстанавливаем темный Header
+ if (tg) tg.setHeaderColor('#555555');
  }
 
- // Отрисовка кнопок со временем
  function renderTimeSlots() {
- const container = document.getElementById("time-slots-container");
+ const container = get("time-slots-container");
+ if (!container) return;
  container.innerHTML = "";
-
- // Стандартные часы работы (пока для примера одинаковые на каждый день)
- // В будущем эту часть можно будет связать с вашей Google Таблицей
- const times = ["10:00", "12:00", "14:00", "16:00", "18:00"];
-
+ // Заглушка времени (в будущем можно брать из таблицы Яндекса)
+ const times = ["11:00", "13:00", "15:00", "17:00"];
  times.forEach(time => {
  let btn = document.createElement("button");
  btn.className = "time-slot";
@@ -188,17 +267,25 @@
  });
  }
 
- // Финальный выбор: дата + время отправляются в бота
  function bookFinalSlot(time) {
  let finalSelection = selectedFullDate + " в " + time;
- if(confirm("Подтвердите запись на " + finalSelection)) {
+ if (confirm("Подтвердите запись на " + finalSelection)) {
+ if (tg && tg.sendData) {
  tg.sendData(finalSelection);
  tg.close();
+ } else {
+ alert("Финальная запись: " + finalSelection + " (Вне Telegram)");
+ }
  }
  }
 
- // Запускаем отрисовку при загрузке страницы
+ // Привязка функций к глобальному окну для стрелок
+ window.changeMonth = changeMonth;
+ window.showCalendar = showCalendar;
+
+ // Первая отрисовка
  renderCalendar();
+ });
  </script>
 </body>
 </html>
