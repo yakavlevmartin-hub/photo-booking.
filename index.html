@@ -1,59 +1,204 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Запись на фотосессию</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        body { 
-            font-family: sans-serif; 
-            padding: 20px; 
-            text-align: center; 
-            /* Цвета будут автоматически подстраиваться под темную/светлую тему Telegram клиента */
-            background-color: var(--tg-theme-bg-color, #ffffff); 
-            color: var(--tg-theme-text-color, #000000); 
-        }
-        h2 { margin-bottom: 20px; }
-        .slot { 
-            display: block; 
-            padding: 15px 20px; 
-            margin: 10px auto; 
-            max-width: 250px;
-            border-radius: 10px; 
-            background-color: var(--tg-theme-button-color, #0088cc); 
-            color: var(--tg-theme-button-text-color, #ffffff); 
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer; 
-            border: none;
-        }
-        .slot:active { opacity: 0.8; }
-    </style>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>Календарь записи</title>
+ <script src="https://telegram.org/js/telegram-web-app.js"></script>
+ <style>
+ body { 
+ font-family: sans-serif; 
+ padding: 15px; 
+ text-align: center; 
+ background-color: var(--tg-theme-bg-color, #ffffff); 
+ color: var(--tg-theme-text-color, #000000); 
+ margin: 0;
+ }
+ h2 { margin-bottom: 15px; font-size: 20px; }
+ 
+ /* Стили для экрана календаря */
+ #calendar-view { display: block; }
+ .month-nav { 
+ display: flex; justify-content: space-between; align-items: center; 
+ margin-bottom: 15px; font-size: 18px; 
+ }
+ .month-nav button {
+ background-color: var(--tg-theme-button-color, #0088cc);
+ color: var(--tg-theme-button-text-color, #ffffff);
+ border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 16px;
+ }
+ .month-nav button:disabled { background-color: #cccccc; cursor: not-allowed; }
+ 
+ .weekdays { 
+ display: grid; grid-template-columns: repeat(7, 1fr); 
+ font-weight: bold; margin-bottom: 10px; font-size: 14px; color: #888;
+ }
+ .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+ 
+ .day {
+ padding: 12px 0; border-radius: 8px; background-color: #f0f0f0; 
+ color: #333; border: none; cursor: pointer; font-size: 16px;
+ }
+ .day.empty { background-color: transparent; cursor: default; }
+ .day:not(.empty):not(:disabled):active { 
+ background-color: var(--tg-theme-button-color, #0088cc); color: white; 
+ }
+ .day:disabled { opacity: 0.3; cursor: not-allowed; }
+
+ /* Стили для экрана выбора времени */
+ #time-view { display: none; }
+ .back-btn {
+ background-color: transparent; color: var(--tg-theme-button-color, #0088cc);
+ border: 2px solid var(--tg-theme-button-color, #0088cc);
+ padding: 10px 15px; border-radius: 8px; cursor: pointer; margin-bottom: 20px; width: 100%;
+ font-size: 16px; font-weight: bold;
+ }
+ .time-slot { 
+ display: block; width: 100%; padding: 15px; margin: 10px 0; 
+ border-radius: 10px; background-color: var(--tg-theme-button-color, #0088cc); 
+ color: var(--tg-theme-button-text-color, #ffffff); font-size: 16px; border: none; cursor: pointer;
+ }
+ .time-slot:active { opacity: 0.8; }
+ </style>
 </head>
 <body>
-    <h2>Свободные окошки</h2>
-    <div id="slots">
-        <button class="slot" onclick="bookSlot('30 Октября, 14:00')">30 Окт. - 14:00</button>
-        <button class="slot" onclick="bookSlot('30 Октября, 16:00')">30 Окт. - 16:00</button>
-        <button class="slot" onclick="bookSlot('31 Октября, 12:00')">31 Окт. - 12:00</button>
-    </div>
 
-    <script>
-        // Инициализируем Telegram Web App
-        let tg = window.Telegram.WebApp;
-        tg.expand(); // Открываем на почти полный экран
+ <div id="calendar-view">
+ <h2>Выберите дату</h2>
+ <div class="month-nav">
+ <button id="prev-month" onclick="changeMonth(-1)">&#8592;</button>
+ <span id="month-year-display" style="font-weight: bold;"></span>
+ <button id="next-month" onclick="changeMonth(1)">&#8594;</button>
+ </div>
+ <div class="weekdays">
+ <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+ </div>
+ <div id="calendar-days" class="days-grid"></div>
+ </div>
 
-        // Функция, которая срабатывает при нажатии на кнопку
-        function bookSlot(time) {
-            // Спрашиваем подтверждение
-            if(confirm("Вы хотите забронировать время: " + time + "?")) {
-                // Отправляем выбранное время обратно в чат-бот как текстовое сообщение
-                tg.sendData(time);
-                // Закрываем окно Web App
-                tg.close(); 
-            }
-        }
-    </script>
+ <div id="time-view">
+ <button class="back-btn" onclick="showCalendar()">&#8592; Назад к календарю</button>
+ <h2 id="selected-date-display"></h2>
+ <div id="time-slots-container">
+ </div>
+ </div>
+
+ <script>
+ let tg = window.Telegram.WebApp;
+ tg.expand(); // Открываем приложение на максимум
+
+ // Устанавливаем жесткие рамки: от 01.05.2026 до 01.05.2027
+ // Важно: в JavaScript месяцы считаются от 0 до 11 (0 - Январь, 4 - Май)
+ const minDate = new Date(2026, 4, 1); 
+ const maxDate = new Date(2027, 4, 1);
+
+ // Начинаем показ с минимальной даты (Май 2026)
+ let currentDate = new Date(minDate); 
+ let selectedFullDate = ""; 
+
+ const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+
+ function renderCalendar() {
+ const year = currentDate.getFullYear();
+ const month = currentDate.getMonth();
+ 
+ document.getElementById("month-year-display").innerText = `${monthNames[month]} ${year}`;
+ 
+ const daysContainer = document.getElementById("calendar-days");
+ daysContainer.innerHTML = "";
+
+ // Отключаем кнопки "Вперед/Назад", если вышли за пределы нашего года
+ document.getElementById("prev-month").disabled = (year === minDate.getFullYear() && month === minDate.getMonth());
+ document.getElementById("next-month").disabled = (year === maxDate.getFullYear() && month === maxDate.getMonth());
+
+ // Вычисляем, на какой день недели выпадает 1-е число
+ let firstDay = new Date(year, month, 1).getDay();
+ if (firstDay === 0) firstDay = 7; // Делаем так, чтобы неделя начиналась с понедельника
+ 
+ const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+ // Создаем пустые клетки до 1-го числа
+ for (let i = 1; i < firstDay; i++) {
+ let emptyDiv = document.createElement("div");
+ emptyDiv.className = "day empty";
+ daysContainer.appendChild(emptyDiv);
+ }
+
+ // Создаем кнопки с днями
+ for (let i = 1; i <= daysInMonth; i++) {
+ let dayBtn = document.createElement("button");
+ dayBtn.className = "day";
+ dayBtn.innerText = i;
+
+ let thisDate = new Date(year, month, i);
+
+ // Если дата меньше 01.05.26 или больше 01.05.27 — делаем ее неактивной
+ if (thisDate < minDate || thisDate > maxDate) {
+ dayBtn.disabled = true;
+ } else {
+ dayBtn.onclick = () => selectDate(i, month, year);
+ }
+
+ daysContainer.appendChild(dayBtn);
+ }
+ }
+
+ function changeMonth(step) {
+ currentDate.setMonth(currentDate.getMonth() + step);
+ renderCalendar();
+ }
+
+ // Функция, которая срабатывает при клике на конкретный день
+ function selectDate(day, month, year) {
+ // Форматируем дату красиво, добавляя нули (например, 05.05.2026)
+ let formattedDay = day < 10 ? '0' + day : day;
+ let formattedMonth = (month + 1) < 10 ? '0' + (month + 1) : (month + 1);
+ selectedFullDate = `${formattedDay}.${formattedMonth}.${year}`;
+
+ document.getElementById("selected-date-display").innerText = "Запись на: " + selectedFullDate;
+ 
+ // Прячем календарь, показываем экран времени
+ document.getElementById("calendar-view").style.display = "none";
+ document.getElementById("time-view").style.display = "block";
+
+ renderTimeSlots();
+ }
+
+ // Функция возврата к календарю
+ function showCalendar() {
+ document.getElementById("calendar-view").style.display = "block";
+ document.getElementById("time-view").style.display = "none";
+ }
+
+ // Отрисовка кнопок со временем
+ function renderTimeSlots() {
+ const container = document.getElementById("time-slots-container");
+ container.innerHTML = "";
+
+ // Стандартные часы работы (пока для примера одинаковые на каждый день)
+ // В будущем эту часть можно будет связать с вашей Google Таблицей
+ const times = ["10:00", "12:00", "14:00", "16:00", "18:00"];
+
+ times.forEach(time => {
+ let btn = document.createElement("button");
+ btn.className = "time-slot";
+ btn.innerText = time;
+ btn.onclick = () => bookFinalSlot(time);
+ container.appendChild(btn);
+ });
+ }
+
+ // Финальный выбор: дата + время отправляются в бота
+ function bookFinalSlot(time) {
+ let finalSelection = selectedFullDate + " в " + time;
+ if(confirm("Подтвердите запись на " + finalSelection)) {
+ tg.sendData(finalSelection);
+ tg.close();
+ }
+ }
+
+ // Запускаем отрисовку при загрузке страницы
+ renderCalendar();
+ </script>
 </body>
 </html>
