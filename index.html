@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Запись на фотосессию</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { 
+            font-family: sans-serif; 
+            padding: 20px; 
+            text-align: center; 
+            /* Цвета будут автоматически подстраиваться под темную/светлую тему Telegram клиента */
+            background-color: var(--tg-theme-bg-color, #ffffff); 
+            color: var(--tg-theme-text-color, #000000); 
+        }
+        h2 { margin-bottom: 20px; }
+        .slot { 
+            display: block; 
+            padding: 15px 20px; 
+            margin: 10px auto; 
+            max-width: 250px;
+            border-radius: 10px; 
+            background-color: var(--tg-theme-button-color, #0088cc); 
+            color: var(--tg-theme-button-text-color, #ffffff); 
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer; 
+            border: none;
+        }
+        .slot:active { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <h2>Свободные окошки</h2>
+    <div id="slots">
+        <button class="slot" onclick="bookSlot('30 Октября, 14:00')">30 Окт. - 14:00</button>
+        <button class="slot" onclick="bookSlot('30 Октября, 16:00')">30 Окт. - 16:00</button>
+        <button class="slot" onclick="bookSlot('31 Октября, 12:00')">31 Окт. - 12:00</button>
+    </div>
+
+    <script>
+        // Инициализируем Telegram Web App
+        let tg = window.Telegram.WebApp;
+        tg.expand(); // Открываем на почти полный экран
+
+        // Функция, которая срабатывает при нажатии на кнопку
+        function bookSlot(time) {
+            // Спрашиваем подтверждение
+            if(confirm("Вы хотите забронировать время: " + time + "?")) {
+                // Отправляем выбранное время обратно в чат-бот как текстовое сообщение
+                tg.sendData(time);
+                // Закрываем окно Web App
+                tg.close(); 
+            }
+        }
+    </script>
+</body>
+</html>
